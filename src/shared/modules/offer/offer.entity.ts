@@ -8,6 +8,7 @@ import type {Ref} from '@typegoose/typegoose';
 import {AMENITIES, CITIES, HOUSING_TYPES} from '../../types/index.js';
 import type {Amenity, City, HousingType} from '../../types/index.js';
 import {UserEntity} from '../user/index.js';
+import {DEFAULT_OFFER_RATING} from './offer.constant.js';
 
 class OfferLocation {
   @prop({required: true})
@@ -44,7 +45,7 @@ export class OfferEntity extends defaultClasses.TimeStamps {
   @prop({default: false})
   public isPremium!: boolean;
 
-  @prop({required: true, default: 0})
+  @prop({required: true, default: DEFAULT_OFFER_RATING})
   public rating!: number;
 
   @prop({default: 0, select: false})

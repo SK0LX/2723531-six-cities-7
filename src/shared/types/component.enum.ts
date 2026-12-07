@@ -1,6 +1,9 @@
 export const Component = {
   RestApplication: Symbol.for('RestApplication'),
   ExceptionFilter: Symbol.for('ExceptionFilter'),
+  ValidationExceptionFilter: Symbol.for('ValidationExceptionFilter'),
+  HttpExceptionFilter: Symbol.for('HttpExceptionFilter'),
+  PathTransformer: Symbol.for('PathTransformer'),
   Logger: Symbol.for('Logger'),
   Config: Symbol.for('Config'),
   DatabaseClient: Symbol.for('DatabaseClient'),

@@ -9,6 +9,7 @@ import {Types} from 'mongoose';
 import {USER_TYPES} from '../../types/index.js';
 import type {User, UserType} from '../../types/index.js';
 import type {OfferEntity} from '../offer/offer.entity.js';
+import {DEFAULT_AVATAR_FILENAME} from './user.constant.js';
 
 @modelOptions({
   schemaOptions: {
@@ -22,7 +23,7 @@ export class UserEntity extends defaultClasses.TimeStamps implements User {
   @prop({required: true, unique: true})
   public email!: string;
 
-  @prop()
+  @prop({default: DEFAULT_AVATAR_FILENAME})
   public avatarPath?: string;
 
   @prop({required: true, select: false})

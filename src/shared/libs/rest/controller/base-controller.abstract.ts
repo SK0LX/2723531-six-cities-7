@@ -1,4 +1,4 @@
-import {injectable} from 'inversify';
+import {inject, injectable} from 'inversify';
 import {StatusCodes} from 'http-status-codes';
 import {Router} from 'express';
 import type {Response} from 'express';
@@ -6,6 +6,8 @@ import asyncHandler from 'express-async-handler';
 import type {Logger} from '../../../logger/index.js';
 import type {Route} from '../route.interface.js';
 import type {Controller} from './controller.interface.js';
+import {PathTransformer} from '../transform/path-transformer.js';
+import {Component} from '../../../types/index.js';
 
 const DEFAULT_CONTENT_TYPE = 'application/json';
 
@@ -13,8 +15,11 @@ const DEFAULT_CONTENT_TYPE = 'application/json';
 export abstract class BaseController implements Controller {
   private readonly _router: Router;
 
+  @inject(Component.PathTransformer)
+  private pathTransformer!: PathTransformer;
+
   constructor(
-    protected readonly logger: Logger,
+    @inject(Component.Logger) protected readonly logger: Logger,
   ) {
     this._router = Router();
   }
@@ -40,7 +45,7 @@ export abstract class BaseController implements Controller {
     res
       .type(DEFAULT_CONTENT_TYPE)
       .status(statusCode)
-      .json(data);
+      .json(this.pathTransformer.execute(data));
   }
 
   public ok<T>(res: Response, data: T): void {

@@ -1,4 +1,4 @@
-import {inject, injectable} from 'inversify';
+import {inject, injectable, injectFromBase} from 'inversify';
 import {StatusCodes} from 'http-status-codes';
 import type {Request, Response} from 'express';
 import {BaseController, DocumentExistsMiddleware, HttpError, PrivateRouteMiddleware, ValidateDtoMiddleware, ValidateObjectIdMiddleware} from '../../libs/rest/index.js';
@@ -18,6 +18,7 @@ import {OfferRdo} from './rdo/offer.rdo.js';
 import {CommentRdo, CommentService} from '../comment/index.js';
 
 @injectable()
+@injectFromBase({extendConstructorArguments: false, extendProperties: true})
 export class OfferController extends BaseController {
   constructor(
     @inject(Component.Logger) logger: Logger,
