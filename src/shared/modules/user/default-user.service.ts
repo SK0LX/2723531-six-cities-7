@@ -1,4 +1,7 @@
 import {inject, injectable} from 'inversify';
+import {mongo} from 'mongoose';
+import {StatusCodes} from 'http-status-codes';
+import {HttpError} from '../../libs/rest/errors/http-error.js';
 import type {DocumentType, ReturnModelType} from '@typegoose/typegoose';
 import {hashPassword, verifyPassword} from '../../helpers/index.js';
 import type {Logger} from '../../logger/index.js';
@@ -17,13 +20,23 @@ export class DefaultUserService implements UserService {
 
   public async create(dto: CreateUserDto, salt: string): Promise<DocumentType<UserEntity>> {
     const password = await hashPassword(dto.password, salt);
-    const user = await this.userModel.create({
-      name: dto.name,
-      email: dto.email,
-      avatarPath: dto.avatarPath,
-      type: dto.type,
-      password,
-    });
+    let user: DocumentType<UserEntity>;
+
+    try {
+      user = await this.userModel.create({
+        name: dto.name,
+        email: dto.email,
+        avatarPath: dto.avatarPath || undefined,
+        type: dto.type,
+        password,
+      });
+    } catch (error: unknown) {
+      if (error instanceof mongo.MongoServerError && error.code === 11000) {
+        throw new HttpError(StatusCodes.CONFLICT, 'Пользователь уже существует.');
+      }
+
+      throw error;
+    }
     this.logger.info(`Создан новый пользователь: userId=${user._id.toString()}.`);
 
     return user;

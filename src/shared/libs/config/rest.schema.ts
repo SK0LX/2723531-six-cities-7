@@ -13,6 +13,7 @@ type RestSchema = {
   DB_PORT: number;
   DB_NAME: string;
   UPLOAD_DIRECTORY: string;
+  STATIC_DIRECTORY_PATH: string;
   PUBLIC_URL: string;
 };
 export default RestSchema;
@@ -28,6 +29,12 @@ export const configRestSchema = convict<RestSchema>({
     env: 'JWT_SECRET',
     default: null,
     sensitive: true,
+  },
+  STATIC_DIRECTORY_PATH: {
+    doc: 'Каталог статических изображений',
+    format: String,
+    env: 'STATIC_DIRECTORY_PATH',
+    default: './markup/img',
   },
   UPLOAD_DIRECTORY: {
     doc: 'Каталог загруженных аватаров',

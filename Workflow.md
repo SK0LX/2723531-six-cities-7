@@ -12,9 +12,62 @@ npm install
 
 Команда запустит процесс установки зависимостей проекта из **npm**.
 
+## Переменные окружения
+
+Скопируйте `.env.example` в `.env`. Файл `.env` исключён из Git.
+
+- `PORT=4000` — порт REST API.
+- `DB_HOST=127.0.0.1` — IP-адрес MongoDB.
+- `DB_PORT=27017` — порт MongoDB на хосте.
+- `DB_NAME=six-cities` — имя базы данных приложения.
+- `DB_USER=admin` — пользователь MongoDB. При первой инициализации Docker создаёт его с правами администратора.
+- `DB_PASSWORD=example-password` — пароль MongoDB. Укажите собственное значение перед запуском.
+- `SALT=demo_m7Q2v9K4p6R8x1T3` — общий секрет, используемый при хешировании паролей. Для своего окружения задайте собственное значение. После создания пользователей оно должно сохраняться между запусками.
+- `JWT_SECRET=replace-this-demo-secret-with-a-random-64-character-hex-value` — секрет подписи JWT. Замените пример случайной строкой перед запуском.
+- `UPLOAD_DIRECTORY=./uploads/avatars` — каталог для загружаемых аватаров.
+- `PUBLIC_URL=` — публичный адрес API с протоколом и портом для ссылок на изображения. При пустом значении используется `http://localhost:PORT`.
+- `STATIC_DIRECTORY_PATH=./markup/img` — каталог изображений, доступных через `/static`.
+
+Сгенерировать случайное значение для `JWT_SECRET` можно командой:
+
+```bash
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+```
+
+## Запуск проекта
+
+Все команды выполняются из корня проекта.
+
+1. Установите зависимости командой `npm install`.
+2. Выполните `cp .env.example .env`, задайте пароль MongoDB, `SALT` и `JWT_SECRET`.
+3. Запустите Docker Desktop и MongoDB командой `docker compose up -d db`.
+4. Проверьте состояние контейнера командой `docker compose ps db`.
+5. Запустите API командой `npm start` или `npm run start:dev` для читаемых логов.
+6. Откройте `http://localhost:4000/offers` с учётом значения `PORT`. Пустая база возвращает `[]`.
+
+При старте API проверяет конфигурацию и подключается к MongoDB. Ошибка обязательного параметра прерывает запуск. Данные MongoDB сохраняются в Docker volume между запусками. Изменение `DB_USER` и `DB_PASSWORD` в `.env` после первой инициализации требует согласованного изменения учётной записи в MongoDB.
+
+CORS включён глобально для всех origin. Сервер обрабатывает предварительные запросы `OPTIONS`, а закрытые операции проверяют JWT из заголовка `Authorization: Bearer <JWT>`.
+
 ### Сценарии
 
 В `package.json` предопределено несколько сценариев.
+
+#### Запустить CLI
+
+```bash
+npm run cli -- --help
+```
+
+Компилирует проект и запускает CLI. Поддерживаются `--help`, `--version`, `--generate` и `--import`. Запуск без аргументов выводит справку.
+
+#### Запустить API с читаемыми логами
+
+```bash
+npm run start:dev
+```
+
+Собирает проект, запускает REST API и передаёт логи в `pino-pretty`.
 
 #### Скомпилировать проект
 
@@ -99,7 +152,7 @@ npm run cli -- --generate 100 ./mocks/generated.tsv http://localhost:3123/api
 Запустите MongoDB из корня проекта:
 
 ```bash
-docker compose -f docker-compose.dev.yml up -d db
+docker compose up -d db
 ```
 
 Передайте путь к TSV, URI базы данных и соль для хеширования паролей:
@@ -165,3 +218,19 @@ curl -H 'Authorization: Bearer <JWT>' -F 'avatar=@avatar.png;type=image/png' 'ht
 ### Остальное
 
 Все остальные файлы в проекте являются служебными. Пожалуйста, не удаляйте и не изменяйте их самовольно. Только если того требует задание или наставник.
+
+## Ошибки API и ссылки изображений
+
+Ошибки возвращаются в формате `{errorType, error, details}`. Поле `error` содержит описание, `details` — массив полей с сообщениями проверки. Для ошибок валидации используется `VALIDATION_ERROR`, для HTTP-ошибок — `COMMON_ERROR`, для внутренних сбоев — `SERVICE_ERROR`.
+
+```json
+{
+  "errorType": "VALIDATION_ERROR",
+  "error": "Данные запроса не прошли валидацию.",
+  "details": [{"property": "location.latitude", "messages": ["latitude must not be greater than 90"]}]
+}
+```
+
+При разборе ответа клиент читает описание из `error`. Для обычной HTTP-ошибки и внутреннего сбоя `details` содержит пустой массив. Статусы сохраняют смысл ошибки, включая 400, 401, 403, 404, 409 и 413.
+
+`PathTransformer` формирует ссылки перед отправкой JSON из контроллера. Он обрабатывает `avatarPath`, `previewImage` и массив `images`, включая вложенные объекты и списки. Готовые HTTP/HTTPS-ссылки сохраняются. Пути вида `/img/room.jpg`, используемые при CLI-импорте, превращаются в `PUBLIC_URL/static/room.jpg`. Новые загруженные аватары хранятся в БД как имена файлов и выдаются по `PUBLIC_URL/uploads/avatars/<filename>`. Аватар по умолчанию доступен по `PUBLIC_URL/static/default.svg`.

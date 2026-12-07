@@ -6,8 +6,10 @@ import type {DatabaseClient} from '../shared/libs/database-client/index.js';
 import {Component} from '../shared/types/index.js';
 import {getMongoURI} from '../shared/helpers/index.js';
 import express from 'express';
+import cors from 'cors';
+import {StatusCodes} from 'http-status-codes';
 import asyncHandler from 'express-async-handler';
-import {ParseTokenMiddleware} from '../shared/libs/rest/index.js';
+import {HttpError, ParseTokenMiddleware, STATIC_FILES_ROUTE} from '../shared/libs/rest/index.js';
 import type {UserService} from '../shared/modules/user/user-service.interface.js';
 import type {Express} from 'express';
 import type {Controller, ExceptionFilter} from '../shared/libs/rest/index.js';
@@ -21,6 +23,8 @@ export class RestApplication {
     @inject(Component.Config) private readonly config: Config<RestSchema>,
     @inject(Component.DatabaseClient) private readonly databaseClient: DatabaseClient,
     @inject(Component.ExceptionFilter) private readonly exceptionFilter: ExceptionFilter,
+    @inject(Component.ValidationExceptionFilter) private readonly validationExceptionFilter: ExceptionFilter,
+    @inject(Component.HttpExceptionFilter) private readonly httpExceptionFilter: ExceptionFilter,
     @inject(Component.UserController) private readonly userController: Controller,
     @inject(Component.OfferController) private readonly offerController: Controller,
     @inject(Component.CommentController) private readonly commentController: Controller,
@@ -49,11 +53,17 @@ export class RestApplication {
   }
 
   private initMiddleware(): void {
+    this.server.use(cors());
     this.server.use(express.json());
-    this.server.get(`${AVATAR_URL_PATH}/${DEFAULT_AVATAR_FILENAME}`, (_req, res) => {
+    this.server.get([`${AVATAR_URL_PATH}/${DEFAULT_AVATAR_FILENAME}`, `${STATIC_FILES_ROUTE}/${DEFAULT_AVATAR_FILENAME}`], (_req, res) => {
       res.sendFile(fileURLToPath(new URL('../../markup/img/avatar.svg', import.meta.url)));
     });
     this.server.use(AVATAR_URL_PATH, express.static(this.config.get('UPLOAD_DIRECTORY'), {
+      index: false,
+      dotfiles: 'ignore',
+      setHeaders: (res) => res.setHeader('X-Content-Type-Options', 'nosniff'),
+    }));
+    this.server.use(STATIC_FILES_ROUTE, express.static(this.config.get('STATIC_DIRECTORY_PATH'), {
       index: false,
       dotfiles: 'ignore',
       setHeaders: (res) => res.setHeader('X-Content-Type-Options', 'nosniff'),
@@ -69,9 +79,12 @@ export class RestApplication {
   }
 
   private initExceptionFilters(): void {
-    this.server.use(
-      this.exceptionFilter.catch.bind(this.exceptionFilter),
-    );
+    this.server.use((_req, _res, next) => {
+      next(new HttpError(StatusCodes.NOT_FOUND, 'Ресурс не найден.'));
+    });
+    this.server.use(this.validationExceptionFilter.catch.bind(this.validationExceptionFilter));
+    this.server.use(this.httpExceptionFilter.catch.bind(this.httpExceptionFilter));
+    this.server.use(this.exceptionFilter.catch.bind(this.exceptionFilter));
   }
 
   public async init(): Promise<void> {

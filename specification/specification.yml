@@ -722,12 +722,10 @@ components:
           readOnly: true
           description: >-
             Среднее всех оценок комментариев, округлённое до одного знака после запятой. До первой
-            оценки равно 0, после — от 1 до 5. Рассчитывается автоматически.
-          anyOf:
-            - const: 0
-            - minimum: 1
-              maximum: 5
-              multipleOf: 0.1
+            оценки равно 1. Рассчитывается автоматически.
+          minimum: 1
+          maximum: 5
+          multipleOf: 0.1
           example: 4.5
         type:
           $ref: '#/components/schemas/HousingType'
@@ -907,27 +905,42 @@ components:
           $ref: '#/components/schemas/Comment/properties/text'
         rating:
           $ref: '#/components/schemas/Comment/properties/rating'
+    ValidationErrorField:
+      type: object
+      additionalProperties: false
+      required:
+        - property
+        - messages
+      properties:
+        property:
+          type: string
+          description: Имя поля. Для вложенных полей используется путь с точками.
+          example: location.latitude
+        messages:
+          type: array
+          items:
+            type: string
+          example:
+            - latitude must not be greater than 90
     Error:
       type: object
       additionalProperties: false
       required:
-        - message
+        - errorType
+        - error
+        - details
       properties:
-        message:
+        errorType:
           type: string
-          example: Некорректные входные данные.
-        errors:
+          enum:
+            - VALIDATION_ERROR
+            - COMMON_ERROR
+            - SERVICE_ERROR
+          example: VALIDATION_ERROR
+        error:
+          type: string
+          example: Данные запроса не прошли валидацию.
+        details:
           type: array
           items:
-            type: object
-            additionalProperties: false
-            required:
-              - field
-              - message
-            properties:
-              field:
-                type: string
-                example: title
-              message:
-                type: string
-                example: Длина должна составлять от 10 до 100 символов.
+            $ref: '#/components/schemas/ValidationErrorField'

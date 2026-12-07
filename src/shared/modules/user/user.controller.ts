@@ -1,6 +1,6 @@
 import {rename, rm} from 'node:fs/promises';
 import {join} from 'node:path';
-import {inject, injectable} from 'inversify';
+import {inject, injectable, injectFromBase} from 'inversify';
 import {StatusCodes} from 'http-status-codes';
 import type {Request, Response} from 'express';
 import {BaseController, HttpError, PrivateRouteMiddleware, ValidateDtoMiddleware} from '../../libs/rest/index.js';
@@ -18,9 +18,10 @@ import {UserRdo} from './rdo/user.rdo.js';
 import {CreateUserDto} from './dto/create-user.dto.js';
 import {LoginUserDto} from './dto/login-user.dto.js';
 import {UploadAvatarMiddleware} from './upload-avatar.middleware.js';
-import {AVATAR_URL_PATH, DEFAULT_AVATAR_FILENAME} from './user.constant.js';
+import {DEFAULT_AVATAR_FILENAME} from './user.constant.js';
 
 @injectable()
+@injectFromBase({extendConstructorArguments: false, extendProperties: true})
 export class UserController extends BaseController {
   constructor(
     @inject(Component.Logger) logger: Logger,
@@ -75,7 +76,7 @@ export class UserController extends BaseController {
       );
     }
 
-    const dto = {...body, avatarPath: this.getAvatarUrl(DEFAULT_AVATAR_FILENAME)};
+    const dto = {...body, avatarPath: DEFAULT_AVATAR_FILENAME};
     const user = await this.userService.create(dto, this.config.get('SALT'));
     this.created(res, fillDTO(UserRdo, user.toObject({virtuals: true})));
   }
@@ -108,7 +109,7 @@ export class UserController extends BaseController {
     }
 
     const filePath = join(this.config.get('UPLOAD_DIRECTORY'), file.filename);
-    const avatarPath = this.getAvatarUrl(file.filename);
+    const avatarPath = file.filename;
     await rename(file.path, filePath);
     let user: Awaited<ReturnType<UserService['updateById']>>;
 
@@ -128,8 +129,4 @@ export class UserController extends BaseController {
     this.ok(res, fillDTO(UserRdo, user.toObject({virtuals: true})));
   }
 
-  private getAvatarUrl(filename: string): string {
-    const origin = this.config.get('PUBLIC_URL') || `http://localhost:${this.config.get('PORT')}`;
-    return new URL(`${AVATAR_URL_PATH}/${filename}`, origin).href;
-  }
 }

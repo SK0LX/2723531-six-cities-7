@@ -1,5 +1,5 @@
 import {BaseController, DocumentExistsMiddleware, PrivateRouteMiddleware, ValidateDtoMiddleware, ValidateObjectIdMiddleware} from '../../libs/rest/index.js';
-import {inject, injectable} from 'inversify';
+import {inject, injectable, injectFromBase} from 'inversify';
 import {Component, HttpMethod} from '../../types/index.js';
 import type {Logger} from '../../logger/index.js';
 import type {CommentService} from './comment-service.interface.js';
@@ -11,6 +11,7 @@ import type {OfferService} from '../offer/index.js';
 import {CreateCommentDto} from './dto/create-comment.dto.js';
 
 @injectable()
+@injectFromBase({extendConstructorArguments: false, extendProperties: true})
 export class CommentController extends BaseController {
   constructor(
     @inject(Component.Logger) logger: Logger,

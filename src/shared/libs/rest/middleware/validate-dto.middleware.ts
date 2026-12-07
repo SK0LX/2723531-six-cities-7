@@ -3,8 +3,8 @@ import type {ClassConstructor} from 'class-transformer';
 import {validate} from 'class-validator';
 import type {ValidatorOptions} from 'class-validator';
 import type {NextFunction, Request, Response} from 'express';
-import {StatusCodes} from 'http-status-codes';
-import {HttpError} from '../errors/http-error.js';
+import {ValidationError} from '../errors/validation.error.js';
+import {reduceValidationErrors} from '../../../helpers/common.js';
 import type {Middleware} from './middleware.interface.js';
 
 export class ValidateDtoMiddleware implements Middleware {
@@ -17,19 +17,26 @@ export class ValidateDtoMiddleware implements Middleware {
     const body: unknown = req.body;
 
     if (typeof body !== 'object' || body === null || Array.isArray(body)) {
-      throw new HttpError(StatusCodes.BAD_REQUEST, 'Тело запроса должно быть JSON-объектом.');
+      throw new ValidationError('Тело запроса должно быть JSON-объектом.', [
+        {property: 'body', messages: ['Передайте JSON-объект.']},
+      ]);
     }
 
     const instance = plainToInstance(this.dto, body);
 
-    if (Object.keys(instance).length === 0) {
-      throw new HttpError(StatusCodes.BAD_REQUEST, 'Тело запроса должно содержать хотя бы одно поле.');
-    }
-
-    const errors = await validate(instance, this.validatorOptions);
+    const errors = await validate(instance, {
+      ...this.validatorOptions,
+      validationError: {target: false, value: false},
+    });
 
     if (errors.length > 0) {
-      throw new HttpError(StatusCodes.BAD_REQUEST, 'Данные запроса не прошли валидацию.');
+      throw new ValidationError('Данные запроса не прошли валидацию.', reduceValidationErrors(errors));
+    }
+
+    if (Object.keys(instance).length === 0) {
+      throw new ValidationError('Тело запроса должно содержать хотя бы одно поле.', [
+        {property: 'body', messages: ['Укажите хотя бы одно поле.']},
+      ]);
     }
 
     req.body = instance;

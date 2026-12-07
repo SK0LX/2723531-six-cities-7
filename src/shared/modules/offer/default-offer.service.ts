@@ -14,7 +14,7 @@ import type {UpdateOfferDto} from './dto/update-offer.dto.js';
 import type {OfferEntity} from './offer.entity.js';
 import type {OfferService} from './offer-service.interface.js';
 import type {OfferDetails, OfferPreview} from './offer-view.type.js';
-import {DEFAULT_OFFER_COUNT, OFFER_PREVIEW_FIELDS, OFFER_UPDATE_FIELDS, PREMIUM_OFFER_COUNT} from './offer.constant.js';
+import {DEFAULT_OFFER_COUNT, DEFAULT_OFFER_RATING, OFFER_PREVIEW_FIELDS, OFFER_UPDATE_FIELDS, PREMIUM_OFFER_COUNT} from './offer.constant.js';
 
 @injectable()
 export class DefaultOfferService implements OfferService {
@@ -56,7 +56,7 @@ export class DefaultOfferService implements OfferService {
       city: offer.city,
       previewImage: offer.previewImage,
       isPremium: offer.isPremium,
-      rating: offer.rating,
+      rating: Math.max(DEFAULT_OFFER_RATING, offer.rating),
       commentCount: offer.commentCount,
     };
   }
@@ -65,7 +65,7 @@ export class DefaultOfferService implements OfferService {
     const offer = await this.offerModel.create({
       ...this.getOfferData(dto),
       userId: dto.userId,
-      rating: 0,
+      rating: DEFAULT_OFFER_RATING,
       ratingSum: 0,
       commentCount: 0,
     });
@@ -225,7 +225,7 @@ export class DefaultOfferService implements OfferService {
 
   public async resetCommentStats(offerId: string): Promise<DocumentType<OfferEntity> | null> {
     return this.offerModel.findByIdAndUpdate(offerId, {
-      $set: {commentCount: 0, rating: 0, ratingSum: 0},
+      $set: {commentCount: 0, rating: DEFAULT_OFFER_RATING, ratingSum: 0},
     }, {returnDocument: 'after'}).exec();
   }
 }

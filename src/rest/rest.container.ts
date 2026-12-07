@@ -4,7 +4,7 @@ import {createContainer} from '../shared/container.js';
 import {RestConfig} from '../shared/libs/config/index.js';
 import type {Config, RestSchema} from '../shared/libs/config/index.js';
 import {Component} from '../shared/types/index.js';
-import {AppExceptionFilter} from '../shared/libs/rest/index.js';
+import {AppExceptionFilter, HttpErrorExceptionFilter, PathTransformer, ValidationExceptionFilter} from '../shared/libs/rest/index.js';
 import type {Controller, ExceptionFilter} from '../shared/libs/rest/index.js';
 import {OfferController} from '../shared/modules/offer/offer.controller.js';
 import {UserController} from '../shared/modules/user/user.controller.js';
@@ -21,6 +21,9 @@ export function createRestApplicationContainer(): Container {
     .bind<ExceptionFilter>(Component.ExceptionFilter)
     .to(AppExceptionFilter)
     .inSingletonScope();
+  container.bind<ExceptionFilter>(Component.ValidationExceptionFilter).to(ValidationExceptionFilter).inSingletonScope();
+  container.bind<ExceptionFilter>(Component.HttpExceptionFilter).to(HttpErrorExceptionFilter).inSingletonScope();
+  container.bind<PathTransformer>(Component.PathTransformer).to(PathTransformer).inSingletonScope();
   container.bind<AuthService>(Component.AuthService).to(DefaultAuthService).inSingletonScope();
   container.bind<Controller>(Component.UserController).to(UserController).inSingletonScope();
   container.bind<Controller>(Component.OfferController).to(OfferController).inSingletonScope();

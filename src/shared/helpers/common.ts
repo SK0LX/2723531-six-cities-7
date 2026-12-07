@@ -1,5 +1,8 @@
 import {plainToInstance} from 'class-transformer';
 import type {ClassConstructor} from 'class-transformer';
+import type {ValidationError as ClassValidationError} from 'class-validator';
+import {ApplicationError} from '../libs/rest/types/application-error.enum.js';
+import type {ValidationErrorField} from '../libs/rest/types/validation-error-field.type.js';
 
 export function generateRandomValue(min: number, max: number, numAfterDigit = 0): number {
   return +((Math.random() * (max - min)) + min).toFixed(numAfterDigit);
@@ -30,8 +33,15 @@ export function fillDTO<T, V>(
   });
 }
 
-export function createErrorObject(
-  message: string,
-): {message: string} {
-  return {message};
+export function createErrorObject(errorType: ApplicationError, error: string, details: ValidationErrorField[] = []) {
+  return {errorType, error, details};
+}
+
+export function reduceValidationErrors(errors: ClassValidationError[], parent = ''): ValidationErrorField[] {
+  return errors.flatMap((error) => {
+    const property = parent ? `${parent}.${error.property}` : error.property;
+    const messages = Object.values(error.constraints ?? {});
+    const details = messages.length > 0 ? [{property, messages}] : [];
+    return [...details, ...reduceValidationErrors(error.children ?? [], property)];
+  });
 }
